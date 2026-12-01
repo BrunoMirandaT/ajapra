@@ -1,20 +1,3 @@
-"""Módulo de previsão: número de animais novos cadastrados por mês.
-
-Fluxo (conforme a arquitetura proposta):
-  1. Coleta de dados históricos  -> contagem de cadastros por mês (build_series)
-  2. Pré-processamento           -> meses sem cadastro viram 0; mês em curso (incompleto) é descartado
-  3. Modelo preditivo            -> regressão linear com tendência + sazonalidade anual (Fourier)
-  4. Geração de estimativas      -> estimativa pontual + intervalo de ~80% por mês futuro
-
-O método se adapta à quantidade de histórico disponível:
-  < 3 meses   : não há dados suficientes
-  3 a 11      : média móvel dos últimos 3 meses
-  12 a 23     : tendência + 1 harmônica sazonal
-  >= 24       : tendência + 2 harmônicas sazonais
-
-Um backtest (validação com os últimos meses conhecidos) compara o modelo com uma
-referência ingênua (média móvel de 3 meses) para indicar se ele realmente ajuda.
-"""
 from __future__ import annotations
 
 import math
@@ -115,7 +98,6 @@ def _predict(labels: list[str], values: list[int], horizon: int) -> tuple[list[d
 
 
 def backtest(labels: list[str], values: list[int], folds: int = 6) -> dict | None:
-    """Validação rolling-origin de 1 passo à frente nos últimos meses conhecidos."""
     n = len(values)
     if n < 15:
         return None

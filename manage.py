@@ -1,11 +1,3 @@
-#!/usr/bin/env python3
-"""Utilitário de administração.
-
-  python manage.py createuser --nome "Nome" --email a@b.com --perfil admin
-      cria um usuário (a senha é pedida de forma segura, sem aparecer na tela)
-
-Requer as mesmas variáveis de ambiente do servidor (SECRET_KEY e, se necessário, FIREBASE_CREDENTIALS).
-"""
 import argparse
 import getpass
 import sys

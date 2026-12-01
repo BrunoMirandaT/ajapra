@@ -1,13 +1,3 @@
-"""Cache em memória com escrita direta (write-through) sobre o armazenamento real.
-
-Por que existe: o Firestore cobra por documento lido, e o sistema consulta coleções inteiras a cada tela.
-Aqui cada coleção é lida do banco UMA vez e mantida em memória; criações, edições e exclusões são gravadas
-no banco e aplicadas na cópia ao mesmo tempo. Depois da primeira carga, consultas custam zero leituras.
-
-Premissa: só esta aplicação grava no banco, em UM processo (a mesma exigência da trava de adoção).
-  - Mais de um processo/instância: defina CACHE_TTL_SECONDS (ex.: 300) para as cópias se renovarem.
-  - Alterações feitas direto no console do Firebase só aparecem após reiniciar o serviço (ou após o TTL).
-"""
 from __future__ import annotations
 
 import threading
@@ -34,13 +24,12 @@ class CachedStore:
         return self._cols[col]
 
     def refresh(self, col: str | None = None) -> None:
-        """Descarta a cópia (de uma coleção ou de todas); a próxima consulta relê do banco."""
         with self._lock:
             for c in ([col] if col else list(self._cols)):
                 self._cols.pop(c, None)
                 self._loaded_at.pop(c, None)
 
-    # ---- leitura (servida da memória; devolve cópias) ----
+    # ---- leitura  ----
     def list(self, col: str) -> list[dict]:
         with self._lock:
             return [dict(d) for d in self._load(col).values()]
@@ -54,7 +43,7 @@ class CachedStore:
     def create(self, col: str, data: dict, doc_id: str | None = None) -> dict:
         with self._lock:
             rec = self.backend.create(col, data, doc_id) if doc_id else self.backend.create(col, data)
-            if self._fresh(col):  # se ainda não foi carregada, a carga futura já trará o registro
+            if self._fresh(col):
                 self._cols[col][rec["id"]] = dict(rec)
             return dict(rec)
 
@@ -65,7 +54,7 @@ class CachedStore:
             if cur is None:
                 return None
             payload = {k: v for k, v in data.items() if k != "id"}
-            if not self.backend.set_fields(col, doc_id, payload):  # removido por fora (ex.: console)
+            if not self.backend.set_fields(col, doc_id, payload):
                 docs.pop(doc_id, None)
                 return None
             cur.update(payload)

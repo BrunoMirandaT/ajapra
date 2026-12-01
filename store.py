@@ -1,16 +1,8 @@
-"""Camada de persistência: Firebase Firestore (acesso direto) + cache em memória (cache.py).
-
-Coleções: usuarios, animais, adotantes, adocoes, atividades.
-Todo registro retornado é um dict que inclui o campo "id" (ID do documento).
-"""
 from __future__ import annotations
 
 from cache import CachedStore
 
-
 class FirestoreStore:
-    """Acesso direto ao Firestore. Use através de CachedStore (ver make_store)."""
-
     def __init__(self, credentials_path: str = ""):
         import firebase_admin
         from firebase_admin import credentials, firestore
@@ -18,7 +10,7 @@ class FirestoreStore:
         if not firebase_admin._apps:
             if credentials_path:
                 cred = credentials.Certificate(credentials_path)
-            else:  # credenciais padrão do ambiente (ex.: conta de serviço anexada no Cloud Run)
+            else: 
                 cred = credentials.ApplicationDefault()
             firebase_admin.initialize_app(cred)
         self.db = firestore.client()
@@ -33,7 +25,6 @@ class FirestoreStore:
         return {**payload, "id": ref.id}
 
     def set_fields(self, col: str, doc_id: str, data: dict) -> bool:
-        """Atualiza campos sem ler o documento antes. False se o documento não existir."""
         from google.api_core.exceptions import NotFound
 
         try:

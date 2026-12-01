@@ -1,4 +1,3 @@
-"""Sistema de gestão da ONG AJAPRA — backend Flask (API REST + páginas)."""
 from __future__ import annotations
 
 import csv
@@ -85,7 +84,6 @@ def hoje_iso() -> str:
 
 
 def _csv_safe(v) -> str:
-    """Evita injeção de fórmulas ao abrir CSV no Excel/Calc."""
     s = "" if v is None else str(v)
     return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
 
@@ -111,8 +109,6 @@ def create_app(config: dict | None = None) -> Flask:
         return jsonify({"erro": msg, "campos": campos or {}}), status
 
     def paged(rows):
-        """Sem ?pagina= devolve a lista inteira. Com ?pagina=N&por_pagina=M devolve só a página
-        (máx. 200 por página); totais nos cabeçalhos X-Total-Count, X-Page, X-Per-Page e X-Total-Pages."""
         if request.args.get("pagina") is None:
             return jsonify(rows)
         try:
@@ -336,7 +332,9 @@ def create_app(config: dict | None = None) -> Flask:
         q = V.norm(q)
         return not q or any(q in V.norm(item.get(k, "")) for k in keys)
 
-    # ---------------- Animais ----------------
+    # ---------------- 
+    # Animais 
+    # ----------------
     def animais_filter(r, a):
         return (text_match(r, a.get("q", ""), ("nome", "cor", "descricao"))
                 and (not a.get("especie") or r.get("especie") == a["especie"])
@@ -371,7 +369,9 @@ def create_app(config: dict | None = None) -> Flask:
                   sort=(lambda r: (r.get("data_cadastro", ""), r.get("nome", "")), True),
                   before_save=animais_before_save, before_delete=animais_before_delete)
 
-    # ---------------- Adotantes ----------------
+    # ---------------- 
+    # Adotantes 
+    # ----------------
     def adotantes_filter(r, a):
         q = a.get("q", "")
         qd = V.only_digits(q)
@@ -400,7 +400,9 @@ def create_app(config: dict | None = None) -> Flask:
                   sort=(lambda r: V.norm(r.get("nome", "")), False),
                   before_save=adotantes_before_save, before_delete=adotantes_before_delete)
 
-    # ---------------- Adoções ----------------
+    # ---------------- 
+    # Adoções 
+    # ----------------
     def adocoes_enrich(rows):
         animais = {a["id"]: a for a in store.list("animais")}
         adotantes = {a["id"]: a for a in store.list("adotantes")}
@@ -445,7 +447,6 @@ def create_app(config: dict | None = None) -> Flask:
                   before_save=adocoes_before_save, after_create=adocoes_after_create,
                   after_delete=adocoes_after_delete, allow_update=False)
 
-    # A criação de adoção precisa ser serializada (checa disponibilidade e depois altera o animal)
     create_view = app.view_functions["adocoes_create_"]
 
     @wraps(create_view)
@@ -455,7 +456,9 @@ def create_app(config: dict | None = None) -> Flask:
 
     app.view_functions["adocoes_create_"] = locked_create
 
-    # ---------------- Atividades ----------------
+    # ---------------- 
+    # Atividades 
+    # ----------------
     def atividades_filter(r, a):
         return (text_match(r, a.get("q", ""), ("titulo", "local", "responsavel"))
                 and (not a.get("tipo") or r.get("tipo") == a["tipo"])
@@ -475,7 +478,9 @@ def create_app(config: dict | None = None) -> Flask:
                   sort=(lambda r: (r.get("data", ""), r.get("horario", "")), False),
                   before_save=atividades_before_save)
 
-    # ---------------- Usuários (somente administradores) ----------------
+    # ---------------- 
+    # Usuários (somente administradores) 
+    # ----------------
     def _public_user(u):
         return {k: v for k, v in u.items() if k != "senha_hash"}
 
